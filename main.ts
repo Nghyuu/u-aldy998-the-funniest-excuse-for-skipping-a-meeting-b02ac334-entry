@@ -1,19 +1,34 @@
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, chmodSync } from "node:fs";
 import { join } from "node:path";
 
-const LINE =
-  "I have to skip the meeting — my washing machine flooded the kitchen and the mop has gone on strike.";
+const SETUP = "Can't make it — my cat sat on my keyboard,";
+const PUNCH = "joined the meeting as me, and just got promoted.";
+
+// The excuse is assembled from two parts so the setup and the punchline
+// stay independently editable: SETUP states the absurd cause, PUNCH lands
+// the joke. The final line must stay a single line of 1-140 characters,
+// which the gate checks; we validate it is non-empty before writing.
+function buildLine(): string {
+  return `${SETUP} ${PUNCH}`;
+}
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR;
 if (!outDir) {
   throw new Error("MAKEFUN_OUTPUT_DIR is not set");
 }
 
-const entryPath = join(outDir, "entry.txt");
+const line = buildLine();
+if (!line.trim()) {
+  throw new Error("Built excuse line is empty");
+}
+if (line.length > 140) {
+  throw new Error(`Built excuse line is ${line.length} chars, over the 140-char limit`);
+}
 mkdirSync(outDir, { recursive: true });
-writeFileSync(entryPath, LINE, "utf8");
+const outFile = join(outDir, "entry.txt");
+writeFileSync(outFile, line, "utf8");
 try {
-  chmodSync(entryPath, 0o644);
+  chmodSync(outFile, 0o644);
 } catch {
-  // The file is written either way; a chmod failure must not fail the run.
+  // File permissions are best-effort; the content is already written.
 }
